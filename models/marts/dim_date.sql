@@ -3,11 +3,15 @@ WITH
 date_spine AS (
     -- From a fixed start to 31 December, dim_date_years_ahead years from now.
     -- date_spine excludes end_date, so the end is 1 January of the year after.
+    -- The interval uses the ANSI form INTERVAL '<n>' YEAR: the number quoted,
+    -- the unit outside. It is the only spelling documented by DuckDB, Postgres
+    -- and Databricks alike. Postgres rejects INTERVAL <n> YEAR (unquoted), and
+    -- Databricks' own reference documents neither that nor INTERVAL '<n> year'.
     {{ dbt_utils.date_spine(
         datepart="day",
         start_date="CAST('" ~ var('dim_date_start') ~ "' AS DATE)",
-        end_date="CAST(DATE_TRUNC('year', CURRENT_DATE) + INTERVAL "
-            ~ (var('dim_date_years_ahead') + 1) ~ " YEAR AS DATE)",
+        end_date="CAST(DATE_TRUNC('year', CURRENT_DATE) + INTERVAL '"
+            ~ (var('dim_date_years_ahead') + 1) ~ "' YEAR AS DATE)",
     ) }}
 ),
 

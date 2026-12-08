@@ -10,6 +10,8 @@ This is a dbt project to demonstrate dbt, CI (GitHub Actions), and agentic AI sk
 6. A GitHub Actions workflow that runs dbt build on each pull request. (stretch)
 7. Airflow schedule for ingestion of new data into fact tables (stretch)
 
+The reasoning behind each design choice is in [docs/decisions.md](docs/decisions.md).
+
 ## Running it locally
 Needs Python 3.13. From the repo root, in PowerShell:
 
