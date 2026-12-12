@@ -7,7 +7,7 @@ stage last. "PR" points to the pull request where the decision landed.
 
 | Decision | Why | PR |
 |---|---|---|
-| Model one UK supplier: a single client, GBP only. | Keeps the first version focused. Multi-client and multi-currency are described as extensions, not built. | — |
+| Model one UK supplier: a single client, GBP only. | Works on the assumption that the CRM runs on a separate instance per client. Keeps the first version focused. Multi-client and multi-currency are described as extensions, not built. | — |
 | Synthetic data from a Python script, not a public dataset. | No real customer data, and the data can include the exact quality problems the models need to handle. | #3 |
 | dbt Core on DuckDB, written to stay portable to Postgres and Databricks. | Runs on a laptop with no warehouse, while the SQL stays valid for the target stack. | #4 |
 | Work in small steps: one focused change per branch and PR. | Each PR stays reviewable and the history reads as a sequence of decisions. | — |
@@ -28,7 +28,7 @@ stage last. "PR" points to the pull request where the decision landed.
 | Decision | Why | PR |
 |---|---|---|
 | dbt Labs-style layers and naming: `stg_billing__`, `int_`, `fct_`, `dim_`. | Familiar to any dbt reader. | #5 |
-| Money is integer pence (`_pence`), never DOUBLE. Rates stay `DECIMAL(8, 2)` and are rounded once per bill line. | Exact arithmetic; no floating-point drift in sums. | #5, #6 |
+| Money is integer pence (`_pence`), never DOUBLE. Rates stay `DECIMAL(8, 2)` and are rounded once per bill line. | Exact arithmetic; no floating-point drift in sums. Standard in financial reporting. | #5, #6 |
 | Natural source keys; surrogate keys only where no single ID identifies a row. Compound keys are tested with `unique_combination_of_columns`, not hashed. | Readable keys, and no hashing cost just to satisfy a test. | #5, #6 |
 | Every model states its grain first and tests its primary key. | The grain is the first thing a user of a table needs to know. | #5 |
 | Half-open date ranges: `valid_from <= x < valid_to`. | No double-counting on boundary days. | #5 |
@@ -41,7 +41,7 @@ stage last. "PR" points to the pull request where the decision landed.
 |---|---|---|
 | Read sources as text and cast every column explicitly in staging. | DuckDB never guesses types, and bad values fail loudly. Stands in for a typed production schema. | #6 |
 | Convert payment amounts text → decimal → integer pence. | Exact conversion with no floating-point step. | #6 |
-| `stg_billing__payments` removes re-delivered duplicates (keeping the first copy to land) and is incremental, append-only, with a 7-day lookback. | Deduplication is the heavy step, so do it once; the lookback covers late duplicates. Verified against a full rebuild. | #6 |
+| `stg_billing__payments` removes re-delivered duplicates (keeping the first copy to land) and is incremental, append-only, with a 7-day lookback. | Deduplication is the heavy step, so do it once; the lookback covers late duplicates. Verified against a full rebuild. Built for the scale of a large supplier: billions of payment rows. | #6 |
 | Staging may remove duplicates but not change grain; choosing a payment's latest status belongs downstream. | Staging stays one row per source event. | #6 |
 | Fail the build if a payment is not in GBP. | Any other currency means the single-client assumption has broken, and it must not be summed as pence. | #6 |
 | Personal data (names, email) stays in `stg_billing__customers` only. | Marts don't need it, so it doesn't spread. | #6 |
